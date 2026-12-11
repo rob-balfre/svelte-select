@@ -1,6 +1,6 @@
 import Select from '../../src/lib/Select.svelte';
 import ParentContainer from './Select/ParentContainer.svelte';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import SelectionSlotTest from './SelectionSlotTest.svelte';
 import SelectionSlotMultipleTest from './SelectionSlotMultipleTest.svelte';
 import ChevronSlotTest from './ChevronSlotTest.svelte';
@@ -4073,4 +4073,35 @@ test('when filter has no matches create-item pattern adds and selects new item',
     equal(createItem.value.created, true);
 
     unmount(createItem);
+});
+
+test('removes list positioning listeners when the select is unmounted', async () => {
+    const added = vi.spyOn(window, 'addEventListener');
+    const removed = vi.spyOn(window, 'removeEventListener');
+    const select = mount(Select, { target, props: { items } });
+    let mounted = true;
+    const positioning = () => added.mock.calls.filter(([type]) => type === 'scroll');
+
+    try {
+        await querySelectorClick('.svelte-select', target);
+        await expect.poll(() => positioning().length).toBeGreaterThan(0);
+        unmount(select);
+        mounted = false;
+        await tick();
+
+        for (const [type, listener] of positioning()) {
+            expect(
+                removed.mock.calls.some(
+                    ([removedType, removedListener]) => type === removedType && listener === removedListener,
+                ),
+            ).toBe(true);
+        }
+    } finally {
+        if (mounted) unmount(select);
+        for (const [type, listener, options] of positioning()) {
+            window.removeEventListener(type, listener, options);
+        }
+        added.mockRestore();
+        removed.mockRestore();
+    }
 });
