@@ -105,6 +105,9 @@
 
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
+    // "İ".toLowerCase() is "i" plus a combining dot, so fold it to a plain "i" first
+    const toSearchText = (text: string) => text.replace(/\u0130/g, 'i').toLowerCase();
+
     let {
         valueMode = 'item',
         filter = _filter,
@@ -123,7 +126,7 @@
         placeholderAlwaysShow = false,
         items = $bindable<SelectItem[]>([]),
         label = 'label',
-        itemFilter = (label, filterText, option) => `${label}`.toLowerCase().includes(filterText.toLowerCase()),
+        itemFilter = (label, filterText, option) => toSearchText(`${label}`).includes(toSearchText(filterText)),
         groupBy = undefined,
         groupFilter = (groups) => groups,
         groupHeaderSelectable = false,
