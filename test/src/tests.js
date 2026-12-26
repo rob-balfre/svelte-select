@@ -4074,3 +4074,24 @@ test('when filter has no matches create-item pattern adds and selects new item',
 
     unmount(createItem);
 });
+
+test('default filter matches a dotted capital I', async () => {
+    const select = mount(Select, {
+        target,
+        props: {
+            items: [
+                { value: 'izmir', label: 'İzmir' },
+                { value: 'ankara', label: 'Ankara' },
+            ],
+            listOpen: true,
+        },
+    });
+
+    select.$set({ filterText: 'izmir' });
+    await wait(0);
+
+    const labels = [...document.querySelectorAll('.list-item')].map((item) => item.textContent.trim());
+    expect(labels).toEqual(['İzmir']);
+
+    unmount(select);
+});
